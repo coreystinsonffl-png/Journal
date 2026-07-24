@@ -18,6 +18,12 @@ import EmptyState from '../components/EmptyState';
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
+// Vivid green/red pair in the spirit of a prop-trading platform's P&L
+// colors (bright, saturated, high-contrast against a dark cell) rather than
+// the app's default muted emerald/rose.
+const PNL_GREEN = '#00E676';
+const PNL_RED = '#FF1E4D';
+
 // Sizes are in container-query width units (cqw), relative to the 7-column
 // grid, so the P&L figure scales with the day cell itself rather than the
 // viewport. Each bucket is sized to fill as much of the (square) cell as
@@ -31,6 +37,37 @@ function pnlFontSizeClass(text: string): string {
   if (len === 6) return 'text-[3.75cqw]';
   if (len === 7) return 'text-[3.25cqw]';
   return 'text-[2.75cqw]';
+}
+
+function shadeHex(hex: string, amount: number): string {
+  const num = parseInt(hex.slice(1), 16);
+  const clamp = (v: number) => Math.max(0, Math.min(255, v));
+  const r = clamp((num >> 16) + amount);
+  const g = clamp(((num >> 8) & 0xff) + amount);
+  const b = clamp((num & 0xff) + amount);
+  return `#${(0x1000000 + r * 0x10000 + g * 0x100 + b).toString(16).slice(1)}`;
+}
+
+function hexToRgb(hex: string): string {
+  const num = parseInt(hex.slice(1), 16);
+  return `${(num >> 16) & 0xff}, ${(num >> 8) & 0xff}, ${num & 0xff}`;
+}
+
+// Layered, em-relative text-shadow: a stepped "extruded" edge in darker
+// shades of the same hue, a soft ground shadow for lift, and a thin light
+// highlight along the top for a glossy, embossed 3D look. Em units keep the
+// effect proportional as the font size scales with the cell.
+function textShadow3D(hex: string): string {
+  const step1 = shadeHex(hex, -40);
+  const step2 = shadeHex(hex, -75);
+  const step3 = shadeHex(hex, -110);
+  return [
+    `0 0.03em 0 ${step1}`,
+    `0 0.06em 0 ${step2}`,
+    `0 0.09em 0 ${step3}`,
+    `0 0.14em 0.12em rgba(0, 0, 0, 0.55)`,
+    `0 -0.02em 0 rgba(255, 255, 255, 0.4)`,
+  ].join(', ');
 }
 
 export default function CalendarPage() {
@@ -127,10 +164,11 @@ export default function CalendarPage() {
             let bg = 'transparent';
             if (data) {
               const alpha = 0.15 + intensity * 0.6;
-              bg = data.pnl >= 0 ? `rgba(16, 185, 129, ${alpha})` : `rgba(244, 63, 94, ${alpha})`;
+              bg = data.pnl >= 0 ? `rgba(${hexToRgb(PNL_GREEN)}, ${alpha})` : `rgba(${hexToRgb(PNL_RED)}, ${alpha})`;
             }
 
             const pnlText = data ? formatCompact(data.pnl, settings.currency) : null;
+            const pnlHex = data && data.pnl >= 0 ? PNL_GREEN : PNL_RED;
 
             return (
               <button
@@ -144,9 +182,8 @@ export default function CalendarPage() {
                 <span className="absolute left-1.5 top-1 text-[9px] text-slate-500 dark:text-slate-400">{format(day, 'd')}</span>
                 {pnlText && (
                   <span
-                    className={`${pnlFontSizeClass(pnlText)} whitespace-nowrap font-extrabold leading-none tracking-tight tabular-nums ${
-                      data!.pnl >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'
-                    }`}
+                    className={`${pnlFontSizeClass(pnlText)} whitespace-nowrap font-extrabold leading-none tracking-tight tabular-nums`}
+                    style={{ color: pnlHex, textShadow: textShadow3D(pnlHex) }}
                   >
                     {pnlText}
                   </span>
