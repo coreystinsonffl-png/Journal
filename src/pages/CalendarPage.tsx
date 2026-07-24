@@ -18,6 +18,21 @@ import EmptyState from '../components/EmptyState';
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
+// Sizes are in container-query width units (cqw), relative to the 7-column
+// grid, so the P&L figure scales with the day cell itself rather than the
+// viewport. Each bucket is sized to fill as much of the (square) cell as
+// possible without the text overflowing its width — short figures approach
+// ~60% of the cell's height, longer ones shrink to keep fitting.
+function pnlFontSizeClass(text: string): string {
+  const len = text.length;
+  if (len <= 3) return 'text-[7cqw]';
+  if (len === 4) return 'text-[5.5cqw]';
+  if (len === 5) return 'text-[4.5cqw]';
+  if (len === 6) return 'text-[3.75cqw]';
+  if (len === 7) return 'text-[3.25cqw]';
+  return 'text-[2.75cqw]';
+}
+
 export default function CalendarPage() {
   const trades = useJournalStore((s) => s.trades);
   const settings = useJournalStore((s) => s.settings);
@@ -100,7 +115,7 @@ export default function CalendarPage() {
             </div>
           ))}
         </div>
-        <div className="grid grid-cols-7 gap-1.5">
+        <div className="@container grid grid-cols-7 gap-1.5">
           {days.map((day) => {
             const key = format(day, 'yyyy-MM-dd');
             const data = dayMap.get(key);
@@ -115,19 +130,25 @@ export default function CalendarPage() {
               bg = data.pnl >= 0 ? `rgba(16, 185, 129, ${alpha})` : `rgba(244, 63, 94, ${alpha})`;
             }
 
+            const pnlText = data ? formatCompact(data.pnl, settings.currency) : null;
+
             return (
               <button
                 key={key}
                 onClick={() => data && setSelectedDay(isSelected ? null : key)}
-                className={`flex aspect-square flex-col items-start justify-between rounded-lg p-1.5 text-left transition ${
+                className={`relative flex aspect-square items-center justify-center overflow-hidden rounded-lg p-1 transition ${
                   inMonth ? '' : 'opacity-30'
                 } ${isSelected ? 'ring-2 ring-indigo-500' : ''} ${isToday ? 'border border-indigo-400' : 'border border-transparent'}`}
                 style={{ backgroundColor: bg }}
               >
-                <span className="text-[11px] text-slate-500 dark:text-slate-400">{format(day, 'd')}</span>
-                {data && (
-                  <span className={`w-full text-[10px] font-semibold ${data.pnl >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
-                    {formatCompact(data.pnl, settings.currency)}
+                <span className="absolute left-1.5 top-1 text-[9px] text-slate-500 dark:text-slate-400">{format(day, 'd')}</span>
+                {pnlText && (
+                  <span
+                    className={`${pnlFontSizeClass(pnlText)} whitespace-nowrap font-extrabold leading-none tracking-tight tabular-nums ${
+                      data!.pnl >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'
+                    }`}
+                  >
+                    {pnlText}
                   </span>
                 )}
               </button>
