@@ -26,17 +26,16 @@ const PNL_RED = '#FF1E4D';
 
 // Sizes are in container-query width units (cqw), relative to the 7-column
 // grid, so the P&L figure scales with the day cell itself rather than the
-// viewport. Each bucket is sized to fill as much of the (square) cell as
-// possible without the text overflowing its width — short figures approach
-// ~60% of the cell's height, longer ones shrink to keep fitting.
+// viewport. Each bucket targets ~40% of the (square) cell's height for
+// short figures, shrinking further for longer ones so they keep fitting.
 function pnlFontSizeClass(text: string): string {
   const len = text.length;
-  if (len <= 3) return 'text-[7cqw]';
-  if (len === 4) return 'text-[5.5cqw]';
-  if (len === 5) return 'text-[4.5cqw]';
-  if (len === 6) return 'text-[3.75cqw]';
-  if (len === 7) return 'text-[3.25cqw]';
-  return 'text-[2.75cqw]';
+  if (len <= 3) return 'text-[4.5cqw]';
+  if (len === 4) return 'text-[3.5cqw]';
+  if (len === 5) return 'text-[3cqw]';
+  if (len === 6) return 'text-[2.5cqw]';
+  if (len === 7) return 'text-[2.2cqw]';
+  return 'text-[1.8cqw]';
 }
 
 function shadeHex(hex: string, amount: number): string {
@@ -140,7 +139,7 @@ export default function CalendarPage() {
         </div>
       </div>
 
-      <div className="card p-3 md:p-4">
+      <div className="card p-3 md:p-4" style={{ backgroundColor: settings.darkMode ? '#000000' : undefined }}>
         <div className="mb-3 flex items-center justify-between text-sm">
           <span className="text-slate-400">{monthTotal.count} trades this month</span>
           <span className={`font-semibold ${pnlColor(monthTotal.total)}`}>{formatCurrency(monthTotal.total, settings.currency)}</span>
